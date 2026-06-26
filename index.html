@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="一年级英语四会单词语音背诵网页，支持语音拼读、错题本、每日复习和艾宾浩斯复习。">
+  <meta name="theme-color" content="#2563eb">
+  <meta property="og:title" content="一年级英语单词语音背诵">
+  <meta property="og:description" content="显示中文，孩子语音拼字母并读单词，自动判题和错题复习。">
+  <title>一年级英语单词语音背诵</title>
+  <style>
+    :root{--bg:#f6f8fc;--ink:#172033;--muted:#64748b;--card:#fff;--line:#dce4ef;--blue:#2563eb;--green:#15803d;--red:#dc2626;--soft:#eef6ff}
+    *{box-sizing:border-box}body{margin:0;font-family:"Microsoft YaHei",system-ui,sans-serif;background:linear-gradient(180deg,#fbfcff,var(--bg));color:var(--ink)}
+    button,input,select{font:inherit}button{border:0;border-radius:8px;padding:10px 14px;background:var(--blue);color:white;font-weight:800;cursor:pointer}button.secondary{background:#e8edf5;color:var(--ink)}button.danger{background:var(--red)}button.good{background:var(--green)}
+    .app{display:grid;grid-template-columns:320px 1fr;gap:18px;min-height:100vh;padding:18px}.panel,.hero,.box{background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 32px rgba(20,35,70,.08)}
+    .panel{padding:16px}.title{font-size:22px;font-weight:900}.muted{color:var(--muted);font-size:13px}.small{font-size:12px}.hero{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:430px;padding:30px;text-align:center}
+    .weeks{display:grid;gap:8px;margin:10px 0}.check{display:flex;align-items:center;gap:8px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}.check input{width:18px;height:18px}select{width:100%;border:1px solid var(--line);border-radius:8px;background:#fff;padding:10px;margin:8px 0}
+    .hanzi{font-size:clamp(42px,8vw,96px);font-weight:900;margin:20px 0}.word{font-size:42px;font-weight:900;color:var(--blue);letter-spacing:0}.timer{width:min(560px,100%);height:16px;background:#edf1f7;border-radius:999px;overflow:hidden}.bar{height:100%;background:linear-gradient(90deg,#22c55e,#f59e0b,#ef4444);width:100%;transition:width .15s linear}
+    .answer{width:min(560px,100%);font-size:24px;text-align:center;border:2px solid var(--line);border-radius:8px;padding:12px;margin-top:16px}.controls{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:18px}.status{min-height:32px;margin-top:12px;font-weight:800}.ok{color:var(--green)}.bad{color:var(--red)}
+    .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.stat{padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--soft)}.stat b{font-size:24px;display:block}.tabs{display:flex;gap:8px;margin:14px 0}.tab{background:#e8edf5;color:var(--ink)}.tab.active{background:var(--blue);color:#fff}
+    .list{display:grid;gap:8px}.row{display:grid;grid-template-columns:90px 1fr 80px;gap:8px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:8px;background:#fff}.tag{font-size:12px;color:#475569;background:#eef2f7;border-radius:999px;padding:4px 8px;text-align:center}
+    @media(max-width:860px){.app{grid-template-columns:1fr;padding:10px}.grid{grid-template-columns:repeat(2,1fr)}.row{grid-template-columns:74px 1fr 58px}.hero{min-height:380px}}
+  </style>
+</head>
+<body>
+<div class="app">
+  <aside class="panel">
+    <div class="title">英语单词语音背诵</div>
+    <p class="muted">显示中文，15 秒内先说字母、再读单词。错词当天反复考，错题三连对自动移除。</p>
+    <div class="muted">训练周次</div>
+    <div class="weeks" id="weekChecks"></div>
+    <label class="check"><input type="checkbox" id="includeDue" checked>加入今日复习</label>
+    <label class="check"><input type="checkbox" id="includeWrong" checked>加入错题本</label>
+    <div class="muted" style="margin-top:10px">英文朗读声音</div>
+    <select id="voiceSelect"><option value="">自动标准英语</option></select>
+    <button id="testVoice" class="secondary">试听声音</button>
+    <div class="grid" style="margin:10px 0">
+      <div class="stat"><b id="total">0</b><span>题数</span></div>
+      <div class="stat"><b id="right">0</b><span>答对</span></div>
+      <div class="stat"><b id="wrong">0</b><span>答错</span></div>
+      <div class="stat"><b id="book">0</b><span>错题</span></div>
+    </div>
+    <button id="start" class="good">启用麦克风并开始</button>
+    <button id="resetToday" class="secondary">清空今日记录</button>
+    <button id="resetAll" class="danger">清空全部数据</button>
+    <p class="muted small">公网使用请通过 HTTPS 打开；若反复弹窗，请在地址栏权限里把麦克风设为允许。</p>
+  </aside>
+
+  <main>
+    <section class="hero">
+      <div class="muted" id="hint">准备开始</div>
+      <div class="hanzi" id="cn">选择周次后点击开始</div>
+      <div class="word" id="showWord"></div>
+      <div class="timer"><div class="bar" id="bar"></div></div>
+      <input id="answer" class="answer" placeholder="语音自动判断；也可输入：k i t e kite">
+      <div class="controls">
+        <button id="listen">重新收音</button>
+        <button id="check" class="secondary">提交</button>
+        <button id="next" class="secondary">下一题</button>
+      </div>
+      <div class="status" id="status"></div>
+    </section>
+    <div class="tabs">
+      <button class="tab active" data-tab="wrongList">错题本</button>
+      <button class="tab" data-tab="dayList">每日记录</button>
+      <button class="tab" data-tab="weekList">按周词库</button>
+    </div>
+    <section class="box panel"><div id="tabBody" class="list"></div></section>
+  </main>
+</div>
+
+<script>
+const WORDS=[
+{week:1,unit:"Unit 1 Back to school",word:"fine",cn:"身体很好的；健康的"},
+{week:1,unit:"Unit 1 Back to school",word:"busy",cn:"忙碌的"},
+{week:1,unit:"Unit 1 Back to school",word:"tired",cn:"疲倦的"},
+{week:1,unit:"Unit 1 Back to school",word:"happy",cn:"高兴的；快乐的"},
+{week:1,unit:"Unit 1 Back to school",word:"great",cn:"身心健康的，心情愉快的"},
+{week:1,unit:"Unit 1 Back to school",word:"morning",cn:"早晨；上午"},
+{week:2,unit:"Unit 1 Back to school",word:"hello",cn:"你好"},
+{week:2,unit:"Unit 1 Back to school",word:"friend",cn:"朋友；友人"},
+{week:2,unit:"Unit 1 Back to school",word:"welcome",cn:"欢迎"},
+{week:2,unit:"Unit 1 Back to school",word:"afternoon",cn:"下午"},
+{week:2,unit:"Unit 1 Back to school",word:"evening",cn:"晚上；傍晚"},
+{week:16,unit:"Unit 10 I like toys",word:"kite",cn:"风筝"},
+{week:16,unit:"Unit 10 I like toys",word:"ball",cn:"球"},
+{week:16,unit:"Unit 10 I like toys",word:"cute",cn:"可爱的；漂亮迷人的"},
+{week:16,unit:"Unit 10 I like toys",word:"gift",cn:"礼物"},
+{week:16,unit:"Unit 10 I like toys",word:"toy car",cn:"玩具汽车"},
+{week:16,unit:"Unit 10 I like toys",word:"toy train",cn:"玩具火车"},
+{week:16,unit:"Unit 10 I like toys",word:"toy boat",cn:"玩具船"}
+];
+const KEY="grade1_english_voice_v1", LIMIT=15, LETTERS_PER_SECOND=8, today=()=>new Date().toISOString().slice(0,10), intervals=[0,1,2,4,7,15,30];
+let data=JSON.parse(localStorage.getItem(KEY)||'{"wrong":{},"days":{},"reviews":{}}'), queue=[], current=null, timer=null, left=LIMIT, locked=false, activeTab="wrongList", autoMic=false, heardParts=[], rawHeard="", voice=null, coaching=false;
+const $=id=>document.getElementById(id), save=()=>localStorage.setItem(KEY,JSON.stringify(data));
+function weeks(){return [...new Set(WORDS.map(w=>w.week))]}
+function initWeeks(){ $("weekChecks").innerHTML=weeks().map(w=>`<label class="check"><input type="checkbox" class="weekPick" value="${w}" checked>第 ${w} 周</label>`).join(""); document.querySelectorAll(".weekPick,#includeDue,#includeWrong").forEach(x=>x.onchange=render)}
+function norm(s){return (s||"").toLowerCase().replace(/letter|space|dash|hyphen/gi," ").replace(/[^a-z]/g,"")}
+function letters(word){return word.replace(/\s+/g,"").split("").join(" ")}
+function correctSaid(s, word){let heard=norm(s), plain=norm(word), spelled=norm(letters(word)); return heard.includes(spelled+plain)||heard.includes(plain+plain)||heard===spelled+plain}
+function cleanDisplay(s, word){let plain=word.toLowerCase(), chars=plain.replace(/\s+/g,"").split(""), text=String(s||"").toLowerCase(); let out=[]; chars.forEach(ch=>{if(text.includes(ch))out.push(ch)}); if(norm(s).includes(norm(word)))out.push(plain); return out.join(" ")}
+function due(w){let r=data.reviews[w.word];return !r||r.next<=today()}
+function selectedWeeks(){return [...document.querySelectorAll(".weekPick:checked")].map(x=>Number(x.value))}
+function pickWords(){let set=new Set(), ws=selectedWeeks(), wrong=Object.keys(data.wrong); WORDS.filter(w=>ws.includes(w.week)).forEach(w=>set.add(w.word)); if($("includeDue").checked)WORDS.filter(due).forEach(w=>set.add(w.word)); if($("includeWrong").checked)wrong.forEach(w=>set.add(w)); return WORDS.filter(w=>set.has(w.word))}
+function shuffle(a){return [...a].sort(()=>Math.random()-.5)}
+function voiceList(){return speechSynthesis.getVoices().filter(v=>/^en-(US|GB|AU|CA)/i.test(v.lang)&&!/chinese|mandarin|zh/i.test(v.name))}
+function bestVoice(){let selected=$("voiceSelect")?.value, list=voiceList(); voice=list.find(v=>v.voiceURI===selected)||list.find(v=>/Jenny|Aria|Ava|Emma|Libby|Sonia|Google US English/i.test(v.name))||list.find(v=>/^en-US/i.test(v.lang)&&!/David|Mark|George/i.test(v.name))||list[0]||null; fillVoices()}
+function fillVoices(){let sel=$("voiceSelect"); if(!sel)return; let old=sel.value; sel.innerHTML='<option value="">自动标准英语</option>'+voiceList().map(v=>`<option value="${v.voiceURI}">${v.name} · ${v.lang}</option>`).join(""); sel.value=old}
+speechSynthesis.onvoiceschanged=bestVoice; bestVoice();
+function audioTone(ok){let ctx=new (window.AudioContext||window.webkitAudioContext)(), o=ctx.createOscillator(), g=ctx.createGain(); o.connect(g); g.connect(ctx.destination); o.type=ok?"sine":"triangle"; o.frequency.value=ok?880:180; g.gain.setValueAtTime(.001,ctx.currentTime); g.gain.exponentialRampToValueAtTime(.18,ctx.currentTime+.02); g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+(ok?.18:.35)); o.start(); o.stop(ctx.currentTime+(ok?.2:.38))}
+function say(text, done, rate=.95){let u=new SpeechSynthesisUtterance(text); u.lang=(voice&&voice.lang)||"en-US"; u.voice=voice; u.rate=rate; u.pitch=1; u.onend=done||null; speechSynthesis.speak(u)}
+function coach(word,times=3, done=()=>{}){let chars=word.replace(/\s+/g,"").toUpperCase().split(""), spell=chars.join(" "), spellMs=Math.max(260, chars.length/LETTERS_PER_SECOND*1000); let round=0; coaching=true; speechSynthesis.cancel(); (function run(){if(round>=times){coaching=false; done(); return} say(spell,null,2); setTimeout(()=>say(word,()=>{round++; setTimeout(run,150)},.9),spellMs+80)})()}
+async function start(){bestVoice(); autoMic=true; queue=shuffle(pickWords()); $("status").textContent=queue.length?"":"没有选到词，请勾选周次或复习/错题。"; next()}
+function next(){if(coaching)return; stopRec(); speechSynthesis.cancel(); clearInterval(timer); locked=false; heardParts=[]; rawHeard=""; current=queue.shift(); $("answer").value=""; $("showWord").textContent=""; if(!current){$("cn").textContent="本轮完成"; $("hint").textContent="可以换范围继续"; $("bar").style.width="0%"; render(); return} $("cn").textContent=current.cn; $("hint").textContent=`第 ${current.week} 周 · ${current.unit}`; left=LIMIT; tick(); timer=setInterval(tick,100); if(autoMic)setTimeout(startRec,250)}
+function tick(){left-=.1; $("bar").style.width=Math.max(0,left/LIMIT*100)+"%"; if(left<=0)check(true)}
+function mark(ok){let d=today(); data.days[d]??={right:0,wrong:0,items:{}}; data.days[d].items[current.word]??={right:0,wrong:0,week:current.week,cn:current.cn}; data.days[d].items[current.word][ok?"right":"wrong"]++; data.days[d][ok?"right":"wrong"]++; let r=data.reviews[current.word]||{level:0,next:d}; r.level=ok?Math.min(r.level+1,intervals.length-1):0; r.next=new Date(Date.now()+intervals[r.level]*86400000).toISOString().slice(0,10); data.reviews[current.word]=r; if(ok&&data.wrong[current.word]){data.wrong[current.word].streak++; if(data.wrong[current.word].streak>=3)delete data.wrong[current.word]} else if(!ok){data.wrong[current.word]={cn:current.cn,week:current.week,streak:0,last:d}; queue.push(current)} save(); render()}
+function check(timeout=false){if(!current||locked)return; locked=true; stopRec(); clearInterval(timer); let heard=rawHeard||$("answer").value; let ok=correctSaid(heard,current.word); audioTone(ok); if(ok){$("status").innerHTML=`<span class=ok>答对了！</span>`; mark(true); setTimeout(next,700)}else{$("showWord").textContent=`${letters(current.word)}  ${current.word}`; $("status").innerHTML=`<span class=bad>${timeout?"超时":"拼错"}，正确答案如下</span>`; mark(false); coach(current.word,3,()=>setTimeout(next,500))}}
+function render(){let d=data.days[today()]||{right:0,wrong:0}; $("total").textContent=pickWords().length; $("right").textContent=d.right||0; $("wrong").textContent=d.wrong||0; $("book").textContent=Object.keys(data.wrong).length; let body=$("tabBody"); if(activeTab=="wrongList")body.innerHTML=Object.entries(data.wrong).map(([w,x])=>row(`第${x.week}周`,`${x.cn} → ${w}`,`连对 ${x.streak}/3`)).join("")||"<div class='muted'>暂无错题</div>"; if(activeTab=="dayList")body.innerHTML=Object.entries(data.days).reverse().map(([day,x])=>row(day,`对 ${x.right||0} / 错 ${x.wrong||0}`,Object.keys(x.items||{}).length+"词")).join("")||"<div class='muted'>暂无记录</div>"; if(activeTab=="weekList")body.innerHTML=weeks().map(week=>`<h3>第 ${week} 周</h3>`+WORDS.filter(w=>w.week==week).map(w=>row(w.word,w.cn,w.unit)).join("")).join("")}
+function row(a,b,c){return `<div class=row><span class=tag>${a}</span><b>${b}</b><span class=muted>${c}</span></div>`}
+let Rec=window.SpeechRecognition||window.webkitSpeechRecognition, rec=Rec&&new Rec(), listening=false;
+if(rec){rec.lang="en-US"; rec.interimResults=true; rec.continuous=false; rec.onstart=()=>{listening=true; $("status").textContent="正在听：先拼字母，再读单词。"}; rec.onresult=e=>{let t=[...e.results].map(r=>r[0].transcript).join(" "); if(e.results[e.results.length-1].isFinal)heardParts.push(t); rawHeard=[...heardParts,t].join(" ").trim(); $("answer").value=current?cleanDisplay(rawHeard,current.word):""; if(current&&correctSaid(rawHeard,current.word))check(false)}; rec.onend=()=>{listening=false; if(current&&!locked&&autoMic&&left>0)setTimeout(startRec,180)}; rec.onerror=()=>{listening=false; if(current&&!locked)$("status").textContent="没听清，请再说一次；也可以输入后按回车。"}}
+function startRec(){if(!rec||listening||locked)return; try{rec.start()}catch(e){}}
+function stopRec(){if(rec&&listening){try{rec.stop()}catch(e){}}}
+$("start").onclick=start; $("next").onclick=next; $("check").onclick=()=>{rawHeard=$("answer").value; check(false)}; $("listen").onclick=()=>{autoMic=true; startRec()}; $("answer").oninput=()=>{rawHeard=$("answer").value}; $("answer").onkeydown=e=>{if(e.key==="Enter"){rawHeard=$("answer").value; check(false)}};
+$("voiceSelect").onchange=bestVoice; $("testVoice").onclick=()=>{bestVoice(); speechSynthesis.cancel(); coach("tired",1)};
+$("resetToday").onclick=()=>{delete data.days[today()]; save(); render()}; $("resetAll").onclick=()=>confirm("确定清空全部记录？")&&(localStorage.removeItem(KEY),location.reload());
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active")); b.classList.add("active"); activeTab=b.dataset.tab; render()});
+initWeeks(); render();
+</script>
+</body>
+</html>
